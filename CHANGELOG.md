@@ -1,21 +1,30 @@
 # Changelog
 
-## 0.2.0 – unreleased
+All notable changes to this project are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project uses [Semantic Versioning](https://semver.org/).
 
-- Middleware in sub folders: `from_host(base_path=...)` and
-  `VolkszaehlerClient.discover(url)` (accepts host, base, frontend or middleware URL).
-- `parse_frontend_url()` extracts UUIDs and time range from a frontend link.
-- Compatibility with older middleware versions: `get_entities(uuids)` requests entities
-  individually; `Capabilities.supports()`.
-- `EntityDefinition` with unit and consumption unit; `Capabilities.definition()`.
-- `Entity.description/color/cost/active`, `ChannelData.last_timestamp`.
-- `MockMiddleware(mount=...)` to simulate sub folder installations.
-- Real recorded responses as test fixtures; optional live test suite (`pytest -m live`).
-- Read-only CLI: `python -m volkszaehler_api <url>`.
+## [Unreleased]
 
-## 0.1.0 – unreleased
+## [0.1.0] - 2026-12-19
 
-- Initial version: async client for the `data`, `entity`, `channel`, `group`,
-  `prognosis`, `capabilities` and `iot` contexts.
-- Immutable typed models, exception hierarchy, `VolkszaehlerApi` protocol.
-- `volkszaehler_api.testing.MockMiddleware` for tests of downstream projects.
+First public release.
+
+### Added
+
+- Async client `VolkszaehlerClient` for the middleware contexts `data`, `entity`,
+  `channel`, `group`, `prognosis`, `capabilities` and `iot`: read, add and delete data,
+  read multiple channels in one request, create/edit/delete channels and groups.
+- Immutable, typed models (`ChannelData`, `DataPoint`, `Entity`, `EntityDefinition`,
+  `Prognosis`, `Capabilities`) and an exception hierarchy based on `VolkszaehlerError`.
+- Middleware discovery for installations in sub folders and behind reverse proxies:
+  `VolkszaehlerClient.discover(url)`, `from_host(base_path=...)`, `middleware_candidates()`.
+- `parse_frontend_url()` extracts channel UUIDs and the time range from a frontend link.
+- Compatibility with older middleware versions (no `prognosis`/`iot`, entity context
+  ignoring `uuid[]`).
+- `VolkszaehlerApi` protocol and `volkszaehler_api.testing.MockMiddleware` for tests of
+  downstream projects.
+- Read-only command line tool: `volkszaehler-api <url>` / `python -m volkszaehler_api <url>`.
+
+[Unreleased]: https://github.com/bnc-rainman/python-volkszaehler-wrapper/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/bnc-rainman/python-volkszaehler-wrapper/releases/tag/v0.1.0

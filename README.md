@@ -1,16 +1,20 @@
-# python-volkszaehler-wrapper
+# volkszaehler-api
+
+[![CI](https://github.com/bnc-rainman/python-volkszaehler-wrapper/actions/workflows/ci.yml/badge.svg)](https://github.com/bnc-rainman/python-volkszaehler-wrapper/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/volkszaehler-api)](https://pypi.org/project/volkszaehler-api/)
+[![Python](https://img.shields.io/pypi/pyversions/volkszaehler-api)](https://pypi.org/project/volkszaehler-api/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/bnc-rainman/python-volkszaehler-wrapper/blob/main/LICENSE)
 
 Modern, fully typed **asyncio** client for the [volkszaehler.org](https://volkszaehler.org)
-middleware API, designed as the communication library for a future Home Assistant
-integration.
+middleware API, designed as the communication library for Home Assistant integrations.
 
-> Development guide: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) · German version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md)
+> Development guide: [docs/DEVELOPMENT.md](https://github.com/bnc-rainman/python-volkszaehler-wrapper/blob/main/docs/DEVELOPMENT.md) · German version: [docs/ENTWICKLUNG.md](https://github.com/bnc-rainman/python-volkszaehler-wrapper/blob/main/docs/ENTWICKLUNG.md) · [Contributing](https://github.com/bnc-rainman/python-volkszaehler-wrapper/blob/main/CONTRIBUTING.md)
 
 ## Why a new library?
 
 The existing [`python-volkszaehler`](https://github.com/home-assistant-ecosystem/python-volkszaehler)
-package is no longer actively maintained and only reads one channel's data into mutable
-attributes. This library:
+package only reads the data of one channel into mutable attributes and has seen no
+functional changes for a long time. This library:
 
 | | `python-volkszaehler` | this library |
 |---|---|---|
@@ -24,8 +28,10 @@ attributes. This library:
 ## Installation
 
 ```bash
-pip install git+https://github.com/bnc-rainman/python-volkszaehler-wrapper
+pip install volkszaehler-api
 ```
+
+Requires Python 3.12 or newer. The only runtime dependencies are `aiohttp` and `yarl`.
 
 ## Quick start
 
@@ -89,7 +95,8 @@ Verified against real installations running an older middleware (contexts `chann
 ### Probe an installation from the command line (read only)
 
 ```bash
-python -m volkszaehler_api "http://iot-box.example/volkszaehler.org/htdocs/frontend/?uuid[]=..."
+volkszaehler-api "http://iot-box.example/volkszaehler.org/htdocs/frontend/?uuid[]=..."
+# or: python -m volkszaehler_api "<url>"
 ```
 
 Inside Home Assistant always inject the shared session:
@@ -158,6 +165,16 @@ ruff check . && ruff format --check .
 mypy
 ```
 
+## Status
+
+The API is not yet stable (0.x): minor releases may contain breaking changes, which are
+listed in the [changelog](https://github.com/bnc-rainman/python-volkszaehler-wrapper/blob/main/CHANGELOG.md).
+
+## Contributing
+
+Issues and pull requests are welcome, see [CONTRIBUTING.md](https://github.com/bnc-rainman/python-volkszaehler-wrapper/blob/main/CONTRIBUTING.md).
+Security issues: see [SECURITY.md](https://github.com/bnc-rainman/python-volkszaehler-wrapper/blob/main/SECURITY.md).
+
 ## License
 
-MIT
+MIT - see [LICENSE](https://github.com/bnc-rainman/python-volkszaehler-wrapper/blob/main/LICENSE).

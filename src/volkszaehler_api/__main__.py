@@ -83,7 +83,6 @@ async def _probe(url: str, uuids: list[str], lookback: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     """Entry point for ``python -m volkszaehler_api``."""
     parser = argparse.ArgumentParser(
-        prog="python -m volkszaehler_api",
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
