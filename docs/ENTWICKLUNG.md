@@ -40,6 +40,7 @@ Das Projekt wird im *editable mode* installiert (`pip install -e`). Änderungen 
 |---|---|
 | Alle Tests | `pytest` |
 | Einzelner Test | `pytest tests/test_client.py::test_get_data` |
+| Testabdeckung | `pytest --cov --cov-report=term-missing` |
 | Lint | `ruff check .` (`--fix` behebt automatisch) |
 | Formatieren | `ruff format .` |
 | Typprüfung | `mypy` |
@@ -47,6 +48,9 @@ Das Projekt wird im *editable mode* installiert (`pip install -e`). Änderungen 
 
 Die GitHub-Action (`.github/workflows/ci.yml`) führt Lint, Typprüfung und Tests für
 Python 3.12 und 3.13 bei jedem Push und Pull Request aus.
+
+Die Testabdeckung wird im Standardlauf nicht gemessen, weil der Test-Runner von PyCharm
+(Community Edition) am Abdeckungsbericht aktueller `coverage`-Versionen abstürzt.
 
 Optional richtet `pre-commit install` einen Git-Hook ein, der ruff vor jedem Commit ausführt.
 

@@ -50,7 +50,7 @@ packages = ["src/volkszaehler_api"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "--strict-markers --cov=volkszaehler_api --cov-report=term-missing"
+addopts = "--strict-markers"
 markers = ["live: read-only tests against a real installation (needs VZ_LIVE_URL)"]
 
 [tool.coverage.run]

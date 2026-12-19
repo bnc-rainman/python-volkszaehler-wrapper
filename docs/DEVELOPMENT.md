@@ -40,6 +40,7 @@ dependencies) run `pip install -e ".[dev]"` again.
 |---|---|
 | All tests | `pytest` |
 | Single test | `pytest tests/test_client.py::test_get_data` |
+| Test coverage | `pytest --cov --cov-report=term-missing` |
 | Lint | `ruff check .` (`--fix` fixes automatically) |
 | Format | `ruff format .` |
 | Type check | `mypy` |
@@ -47,6 +48,9 @@ dependencies) run `pip install -e ".[dev]"` again.
 
 The GitHub Action (`.github/workflows/ci.yml`) runs linting, type checking and the tests on
 Python 3.12 and 3.13 for every push and pull request.
+
+Coverage is not measured in the default run because PyCharm's test runner (Community
+Edition) crashes on the coverage report of recent `coverage` versions.
 
 Optionally, `pre-commit install` sets up a Git hook that runs ruff before every commit.
 
