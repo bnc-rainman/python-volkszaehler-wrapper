@@ -1,0 +1,21 @@
+# Live test configuration - example.
+#
+# Copy this file to `tests/live.local.toml` (ignored by git) and enter your own
+# installations. Every installation gets the same checks as the recorded responses
+# (tests/test_installations.py). Unreachable installations are skipped, not failed.
+#
+# Paste the frontend URL from the browser's address bar: the middleware is discovered
+# automatically and the channel UUIDs are taken from the `uuid[]=` parameters.
+
+[[installation]]
+name = "nginx"
+url = "http://vz.example/frontend/?uuid[]=11111111-1111-4111-8111-000000000001"
+# Optional expectations:
+middleware_path = "/middleware.php"      # where the middleware must be found
+max_age_minutes = 10                     # newest value must not be older than this
+
+[[installation]]
+name = "iot-box"
+url = "http://iot-box.example/volkszaehler.org/htdocs/frontend/?uuid[]=11111111-1111-4111-8111-000000000001&uuid[]=11111111-1111-4111-8111-000000000002"
+middleware_path = "/volkszaehler.org/htdocs/middleware.php"
+max_age_minutes = 10

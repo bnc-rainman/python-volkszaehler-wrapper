@@ -76,7 +76,9 @@ tests/
 ├── test_client.py           client against MockMiddleware
 ├── test_discovery.py        URL discovery
 ├── test_real_responses.py   replay of the recorded responses
-└── live/test_live.py        optional tests against a real installation
+├── test_installations.py    read-only checks: recorded + real installations
+├── live.example.toml        example configuration for real installations
+└── live.local.toml          your installations (git-ignored, create it yourself)
 ```
 
 The `src/` layout makes sure tests import the installed package and never pick up files
@@ -114,26 +116,37 @@ from the working directory by accident.
    were sent (`server.requests[0].params`).
 5. `ruff check . && ruff format . && mypy && pytest`, then commit.
 
-## 7. Testing against a real installation (read only)
+## 7. Testing against real installations (read only)
 
-**Command line:** pass the frontend URL from the browser's address bar. The middleware is
-discovered automatically, including installations in a sub folder:
+`tests/test_installations.py` contains read-only checks (discovery, capabilities, units,
+entities, current values, today's consumption, error handling). Every check runs:
+
+* **always** against `recorded`: a local fake middleware with anonymized responses recorded
+  from a real installation. These run without any hardware, also in CI.
+* **additionally** against every real installation you configure. These carry the marker
+  `live`. An installation that cannot be reached is **skipped**, not failed, so the test run
+  stays green when you are away from home.
+
+**Configure your installations once:** copy `tests/live.example.toml` to
+`tests/live.local.toml` and enter the frontend URLs from your browser's address bar. The
+file is ignored by git (`*.local.toml`), so host names and UUIDs never end up in the
+repository. Optional expectations per installation: `middleware_path` and
+`max_age_minutes` (the newest value must be younger than this).
 
 ```bash
-python -m volkszaehler_api "http://<host>/frontend/?uuid[]=<uuid1>&uuid[]=<uuid2>"
-python -m volkszaehler_api "http://<host>/volkszaehler.org/htdocs/frontend/?uuid[]=<uuid1>"
+pytest                     # recorded + configured live installations
+pytest -m "not live"       # recorded only
+pytest -m live -v          # live installations only
+pytest -rs                 # also show why something was skipped
 ```
 
-**Live test suite:** `tests/live/test_live.py` is skipped unless the environment variable
-`VZ_LIVE_URL` is set. Separate several URLs with `;`:
+Alternatives to the file: `VZ_LIVE_CONFIG=<path to toml>` or `VZ_LIVE_URL=<url1>;<url2>`.
+
+**Command line:** a quick overview of one installation:
 
 ```bash
-export VZ_LIVE_URL="http://<host>/frontend/?uuid[]=<uuid1>"   # Windows: set VZ_LIVE_URL=...
-pytest -m live -v
+volkszaehler-api "http://<host>/volkszaehler.org/htdocs/frontend/?uuid[]=<uuid1>"
 ```
-
-In PyCharm, `VZ_LIVE_URL` can be set in the pytest run configuration under
-*Environment variables*, which keeps it out of the repository.
 
 ## 8. References
 

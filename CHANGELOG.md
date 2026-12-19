@@ -24,6 +24,8 @@ First public release.
   ignoring `uuid[]`).
 - `VolkszaehlerApi` protocol and `volkszaehler_api.testing.MockMiddleware` for tests of
   downstream projects.
+- Read-only installation checks (`tests/test_installations.py`) that run against recorded
+  responses and, optionally, against real installations from `tests/live.local.toml`.
 - Read-only command line tool: `volkszaehler-api <url>` / `python -m volkszaehler_api <url>`.
 
 [Unreleased]: https://github.com/bnc-rainman/python-volkszaehler-wrapper/compare/v0.1.0...HEAD

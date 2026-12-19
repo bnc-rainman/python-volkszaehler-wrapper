@@ -76,7 +76,9 @@ tests/
 ├── test_client.py           Client gegen MockMiddleware
 ├── test_discovery.py        URL-Erkennung
 ├── test_real_responses.py   Abspielen der echten Antworten
-└── live/test_live.py        optionale Tests gegen eine echte Installation
+├── test_installations.py    lesende Prüfungen: aufgezeichnet + echte Installationen
+├── live.example.toml        Beispielkonfiguration für echte Installationen
+└── live.local.toml          deine Installationen (von Git ignoriert, selbst anlegen)
 ```
 
 Das `src/`-Layout stellt sicher, dass Tests das installierte Paket importieren und nicht
@@ -116,26 +118,38 @@ versehentlich Dateien aus dem Arbeitsverzeichnis.
    prüfen (`server.requests[0].params`).
 5. `ruff check . && ruff format . && mypy && pytest`, dann committen.
 
-## 7. Gegen eine echte Installation testen (nur lesend)
+## 7. Gegen echte Installationen testen (nur lesend)
 
-**Kommandozeile:** Die Frontend-URL aus der Adresszeile des Browsers übergeben. Die
-Middleware wird automatisch gefunden, auch in Unterordnern:
+`tests/test_installations.py` enthält lesende Prüfungen (Middleware finden, Fähigkeiten,
+Einheiten, Kanäle, aktuelle Werte, Tagesverbrauch, Fehlerbehandlung). Jede Prüfung läuft:
+
+* **immer** gegen `recorded`: einen lokalen Fake-Server mit anonymisierten Antworten, die
+  von einer echten Installation aufgezeichnet wurden. Das funktioniert ohne Hardware, auch
+  in der CI.
+* **zusätzlich** gegen jede echte Installation, die du einträgst. Diese Durchläufe tragen
+  den Marker `live`. Ist eine Installation nicht erreichbar, wird sie **übersprungen**,
+  nicht als Fehler gewertet. Der Testlauf bleibt also grün, wenn du nicht im Heimnetz bist.
+
+**Installationen einmalig eintragen:** `tests/live.example.toml` nach
+`tests/live.local.toml` kopieren und die Frontend-URLs aus der Adresszeile des Browsers
+eintragen. Git ignoriert die Datei (`*.local.toml`), Hostnamen und UUIDs landen also nie
+im Repository. Optionale Erwartungen je Installation: `middleware_path` und
+`max_age_minutes` (der neueste Wert muss jünger sein).
 
 ```bash
-python -m volkszaehler_api "http://<host>/frontend/?uuid[]=<uuid1>&uuid[]=<uuid2>"
-python -m volkszaehler_api "http://<host>/volkszaehler.org/htdocs/frontend/?uuid[]=<uuid1>"
+pytest                     # aufgezeichnet + eingetragene Live-Installationen
+pytest -m "not live"       # nur aufgezeichnet
+pytest -m live -v          # nur Live-Installationen
+pytest -rs                 # zusätzlich anzeigen, warum etwas übersprungen wurde
 ```
 
-**Live-Testsuite:** `tests/live/test_live.py` wird übersprungen, solange die
-Umgebungsvariable `VZ_LIVE_URL` nicht gesetzt ist. Mehrere URLs mit `;` trennen:
+Alternativ zur Datei: `VZ_LIVE_CONFIG=<Pfad zur TOML>` oder `VZ_LIVE_URL=<url1>;<url2>`.
+
+**Kommandozeile:** schneller Überblick über eine Installation:
 
 ```bash
-export VZ_LIVE_URL="http://<host>/frontend/?uuid[]=<uuid1>"   # Windows: set VZ_LIVE_URL=...
-pytest -m live -v
+volkszaehler-api "http://<host>/volkszaehler.org/htdocs/frontend/?uuid[]=<uuid1>"
 ```
-
-In PyCharm lässt sich `VZ_LIVE_URL` in der pytest-Run-Konfiguration unter
-*Environment variables* setzen. So bleibt sie außerhalb des Repositorys.
 
 ## 8. Referenzen
 

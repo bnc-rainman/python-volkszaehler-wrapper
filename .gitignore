@@ -30,3 +30,6 @@ Thumbs.db
 # Local experiments / secrets
 .env
 local_config.py
+
+# Local test configuration with real installations (never commit)
+*.local.toml

@@ -159,8 +159,8 @@ api.get_last_value.return_value = 42.0
 conda env create -f environment.yml
 conda activate volkszaehler-api
 pytest                      # unit tests incl. replayed real responses
-# read-only tests against real installations (';'-separated frontend URLs):
-VZ_LIVE_URL="http://vz.example/frontend/?uuid[]=..." pytest -m live -v
+# real installations: copy tests/live.example.toml to tests/live.local.toml
+pytest -m live -v           # read-only checks against them
 ruff check . && ruff format --check .
 mypy
 ```
