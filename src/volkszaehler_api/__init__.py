@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .client import TimeSpec, VolkszaehlerClient
 from .const import DataOption, Group, PrognosisPeriod
+from .discovery import FrontendLink, middleware_candidates, parse_frontend_url
 from .exceptions import (
     VolkszaehlerApiError,
     VolkszaehlerConnectionError,
@@ -12,10 +13,10 @@ from .exceptions import (
     VolkszaehlerResponseError,
     VolkszaehlerTimeoutError,
 )
-from .models import Capabilities, ChannelData, DataPoint, Entity, Prognosis
+from .models import Capabilities, ChannelData, DataPoint, Entity, EntityDefinition, Prognosis
 from .protocol import VolkszaehlerApi
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "Capabilities",
@@ -23,6 +24,8 @@ __all__ = [
     "DataOption",
     "DataPoint",
     "Entity",
+    "EntityDefinition",
+    "FrontendLink",
     "Group",
     "Prognosis",
     "PrognosisPeriod",
@@ -36,4 +39,6 @@ __all__ = [
     "VolkszaehlerResponseError",
     "VolkszaehlerTimeoutError",
     "__version__",
+    "middleware_candidates",
+    "parse_frontend_url",
 ]

@@ -51,8 +51,13 @@ class _CannedResponse:
 
 @dataclass
 class MockMiddleware:
-    """In-process fake of the volkszaehler middleware."""
+    """In-process fake of the volkszaehler middleware.
 
+    :param mount: Path the middleware is served under, e.g.
+        ``/volkszaehler.org/htdocs/middleware.php`` to simulate an IoT box.
+    """
+
+    mount: str = MIDDLEWARE_PATH
     requests: list[RecordedRequest] = field(default_factory=list)
     _routes: dict[tuple[str, str], deque[_CannedResponse]] = field(
         default_factory=lambda: defaultdict(deque)
@@ -90,13 +95,20 @@ class MockMiddleware:
         """Base URL to pass to :class:`~volkszaehler_api.VolkszaehlerClient`."""
         if self._server is None:
             raise RuntimeError("MockMiddleware is not started")
-        return self._server.make_url(MIDDLEWARE_PATH)
+        return self._server.make_url(self.mount)
+
+    @property
+    def root_url(self) -> URL:
+        """URL of the server root (as a user would type the host)."""
+        if self._server is None:
+            raise RuntimeError("MockMiddleware is not started")
+        return self._server.make_url("/")
 
     # ------------------------------------------------------------------ lifecycle
     async def start(self) -> None:
         """Start the local HTTP server on a free port."""
         app = web.Application()
-        app.router.add_route("*", MIDDLEWARE_PATH + "/{tail:.*}", self._handle)
+        app.router.add_route("*", self.mount.rstrip("/") + "/{tail:.*}", self._handle)
         self._server = TestServer(app)
         await self._server.start_server()
 

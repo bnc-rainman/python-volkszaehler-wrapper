@@ -172,11 +172,21 @@ async def test_get_entity_without_entity_block(
         await client.get_entity(UUID)
 
 
-async def test_get_entities(client: VolkszaehlerClient, server: MockMiddleware) -> None:
+async def test_get_entities_by_uuid_requests_each_entity(
+    client: VolkszaehlerClient, server: MockMiddleware
+) -> None:
+    for uuid in ("a", "b"):
+        server.add(
+            "GET", f"/entity/{uuid}.json", payload={**OK, "entity": {"uuid": uuid, "type": "power"}}
+        )
+    entities = await client.get_entities(["a", "b"])
+    assert [e.uuid for e in entities] == ["a", "b"]
+    assert sorted(r.path for r in server.requests) == ["/entity/a.json", "/entity/b.json"]
+
+
+async def test_get_public_entities(client: VolkszaehlerClient, server: MockMiddleware) -> None:
     server.add("GET", "/entity.json", payload={**OK, "entities": [{"uuid": "a", "type": "power"}]})
-    entities = await client.get_entities(["a"])
-    assert [e.uuid for e in entities] == ["a"]
-    assert server.requests[0].params == [("uuid[]", "a")]
+    assert [e.uuid for e in await client.get_entities()] == ["a"]
 
 
 async def test_get_channels(client: VolkszaehlerClient, server: MockMiddleware) -> None:

@@ -96,6 +96,11 @@ class ChannelData:
         return self.tuples[-1] if self.tuples else None
 
     @property
+    def last_timestamp(self) -> datetime | None:
+        """Timestamp of :attr:`last` (useful to detect stale channels)."""
+        return self.last.timestamp if self.last else None
+
+    @property
     def last_value(self) -> float | None:
         """Convenience accessor for the value of :attr:`last`."""
         return self.last.value if self.last else None
@@ -152,8 +157,30 @@ class Entity:
 
     @property
     def resolution(self) -> float | None:
-        """Meter resolution (impulses per unit), if configured."""
+        """Meter resolution (impulses per kWh / unit), if configured."""
         return _opt_float(self.properties.get("resolution"))
+
+    @property
+    def description(self) -> str | None:
+        """Free text description."""
+        value = self.properties.get("description")
+        return str(value) if value is not None else None
+
+    @property
+    def color(self) -> str | None:
+        """Chart color in the frontend, e.g. ``#f9b400``."""
+        value = self.properties.get("color")
+        return str(value) if value is not None else None
+
+    @property
+    def cost(self) -> float | None:
+        """Price per consumption unit as configured (e.g. EUR per **Wh** for power)."""
+        return _opt_float(self.properties.get("cost"))
+
+    @property
+    def active(self) -> bool:
+        """Whether the channel is active (missing property means active)."""
+        return bool(self.properties.get("active", True))
 
     @classmethod
     def from_api(cls, data: JsonDict) -> Self:
@@ -204,6 +231,49 @@ class Prognosis:
 
 # --------------------------------------------------------------------- capabilities
 @dataclass(frozen=True, slots=True)
+class EntityDefinition:
+    """Description of an entity type (``power``, ``gas``, ``group``, ...).
+
+    Comes from ``capabilities/definitions.json`` and tells e.g. which unit the
+    values of a channel type have - important for Home Assistant sensors.
+    """
+
+    name: str
+    unit: str | None
+    has_consumption: bool
+    interpreter: str | None
+    is_group: bool
+    translations: Mapping[str, str] = field(default_factory=dict)
+
+    @property
+    def consumption_unit(self) -> str | None:
+        """Unit of the ``consumption`` value (e.g. ``Wh`` for ``W``).
+
+        The middleware integrates power over hours, so a rate unit ``X/h``
+        becomes ``X`` and a power unit ``W`` becomes ``Wh``.
+        """
+        if not self.has_consumption or not self.unit:
+            return None
+        if self.unit.endswith("/h"):
+            return self.unit[:-2]
+        return self.unit + "h"
+
+    @classmethod
+    def from_api(cls, data: JsonDict) -> Self:
+        """Parse one element of ``definitions.entities``."""
+        interpreter = data.get("interpreter")
+        model = str(data.get("model") or "")
+        return cls(
+            name=str(_require(data, "name", "entity definition")),
+            unit=data.get("unit"),
+            has_consumption=bool(data.get("hasConsumption", False)),
+            interpreter=str(interpreter).rsplit("\\", 1)[-1] if interpreter else None,
+            is_group=model.endswith("Aggregator"),
+            translations=dict(data.get("translation") or {}),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Capabilities:
     """Server information from ``/capabilities.json``.
 
@@ -225,11 +295,21 @@ class Capabilities:
         """Output formats offered by the server (``json``, ``csv``, ...)."""
         return tuple(self.raw.get("formats", ()))
 
+    def supports(self, context: str) -> bool:
+        """Whether the server offers a context (older versions lack ``prognosis``/``iot``)."""
+        return context in self.contexts
+
     @property
-    def entity_definitions(self) -> tuple[Mapping[str, Any], ...]:
-        """Definitions of the available channel types (``power``, ``gas``, ...)."""
+    def entity_definitions(self) -> tuple[EntityDefinition, ...]:
+        """Definitions of the available entity types (``power``, ``gas``, ...)."""
         definitions = self.raw.get("definitions", {})
-        return tuple(definitions.get("entities", ())) if isinstance(definitions, Mapping) else ()
+        if not isinstance(definitions, Mapping):
+            return ()
+        return tuple(EntityDefinition.from_api(d) for d in definitions.get("entities", ()))
+
+    def definition(self, entity_type: str) -> EntityDefinition | None:
+        """Look up the definition for an entity type such as ``power``."""
+        return next((d for d in self.entity_definitions if d.name == entity_type), None)
 
     @classmethod
     def from_api(cls, document: JsonDict) -> Self:

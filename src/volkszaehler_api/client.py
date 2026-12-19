@@ -14,6 +14,7 @@ Design notes (relevant for Home Assistant):
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from collections.abc import Iterable, Mapping, Sequence
@@ -32,9 +33,11 @@ from .const import (
     Group,
     PrognosisPeriod,
 )
+from .discovery import middleware_candidates
 from .exceptions import (
     VolkszaehlerApiError,
     VolkszaehlerConnectionError,
+    VolkszaehlerError,
     VolkszaehlerNotFoundError,
     VolkszaehlerResponseError,
     VolkszaehlerTimeoutError,
@@ -116,18 +119,69 @@ class VolkszaehlerClient:
         *,
         port: int | None = None,
         tls: bool = False,
+        base_path: str = "",
         middleware_path: str = DEFAULT_MIDDLEWARE_PATH,
         session: aiohttp.ClientSession | None = None,
         timeout: float = DEFAULT_TIMEOUT,
     ) -> Self:
-        """Build the base URL from its parts (compatible with the old library's options)."""
+        """Build the base URL from its parts.
+
+        :param base_path: Sub folder of the installation, e.g.
+            ``/volkszaehler.org/htdocs`` on an IoT box.
+        :param middleware_path: Path of the middleware below ``base_path``
+            (``""`` for a reverse proxy that serves the middleware at the root).
+        """
+        path = "/" + "/".join(
+            part.strip("/") for part in (base_path, middleware_path) if part.strip("/")
+        )
         url = URL.build(
             scheme="https" if tls else "http",
             host=host,
             port=port,
-            path=middleware_path if middleware_path else "",
+            path=path if path != "/" else "",
         )
         return cls(url, session=session, timeout=timeout)
+
+    @classmethod
+    async def discover(
+        cls,
+        url: str | URL,
+        *,
+        session: aiohttp.ClientSession | None = None,
+        timeout: float = DEFAULT_TIMEOUT,  # noqa: ASYNC109 - per-request timeout of the client
+    ) -> Self:
+        """Find the middleware for any user input and return a ready client.
+
+        ``url`` may be a host name, the installation's base URL, a sub folder,
+        the frontend URL from the browser or the middleware URL itself. Every
+        candidate from :func:`~volkszaehler_api.discovery.middleware_candidates`
+        is probed with ``capabilities/contexts.json``; the first one answering
+        with a valid volkszaehler document wins.
+
+        :raises VolkszaehlerConnectionError: if no candidate answers.
+        """
+        own_session = session is None
+        shared = session or aiohttp.ClientSession(headers={"User-Agent": USER_AGENT})
+        errors: list[str] = []
+        for candidate in middleware_candidates(url):
+            client = cls(candidate, session=shared, timeout=timeout)
+            try:
+                capabilities = await client.get_capabilities("contexts")
+            except VolkszaehlerError as err:
+                errors.append(f"{candidate}: {err}")
+                continue
+            if capabilities.version is None or "data" not in capabilities.contexts:
+                errors.append(f"{candidate}: not a volkszaehler middleware")
+                continue
+            client._owns_session = own_session
+            _LOGGER.debug("Discovered middleware at %s", candidate)
+            return client
+
+        if own_session:
+            await shared.close()
+        raise VolkszaehlerConnectionError(
+            "No volkszaehler middleware found. Tried:\n" + "\n".join(errors)
+        )
 
     @property
     def base_url(self) -> URL:
@@ -365,9 +419,15 @@ class VolkszaehlerClient:
         return Entity.from_api(self._require_mapping(document, "entity"))
 
     async def get_entities(self, uuids: Sequence[str] | None = None) -> list[Entity]:
-        """Read several entities, or all *public* entities when ``uuids`` is ``None``."""
-        params: Params | None = [("uuid[]", u) for u in uuids] if uuids else None
-        document = await self._request("GET", "entity", params=params)
+        """Read several entities, or all *public* entities when ``uuids`` is ``None``.
+
+        Older middleware versions ignore ``uuid[]`` in the entity context and only
+        return public entities. Therefore explicit UUIDs are requested one by one
+        (concurrently), which works with every version.
+        """
+        if uuids:
+            return list(await asyncio.gather(*(self.get_entity(u) for u in uuids)))
+        document = await self._request("GET", "entity")
         return [Entity.from_api(e) for e in document.get("entities", [])]
 
     async def get_channels(self) -> list[Entity]:

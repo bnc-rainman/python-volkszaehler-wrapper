@@ -1,4 +1,4 @@
-"""Shared pytest fixtures (comparable to JUnit @BeforeEach / test helpers)."""
+"""Shared pytest fixtures."""
 
 from __future__ import annotations
 

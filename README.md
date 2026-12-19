@@ -53,6 +53,45 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+### Installations in a sub folder / behind a reverse proxy
+
+The middleware is not always at `http://host/middleware.php`. IoT boxes serve it from a
+sub folder (e.g. `http://iot-box.example/volkszaehler.org/htdocs/middleware.php`),
+reverse proxies from somewhere else. Three ways to configure it:
+
+```python
+# 1. full middleware URL
+VolkszaehlerClient("http://iot-box.example/volkszaehler.org/htdocs/middleware.php")
+
+# 2. from parts
+VolkszaehlerClient.from_host("iot-box.example", base_path="/volkszaehler.org/htdocs")
+
+# 3. let the library find it - accepts host, base URL, frontend URL or middleware URL
+vz = await VolkszaehlerClient.discover(
+    "http://iot-box.example/volkszaehler.org/htdocs/frontend/?uuid[]=11111111-..."
+)
+print(vz.base_url)  # store this in the HA config entry
+```
+
+`parse_frontend_url(url)` additionally extracts the channel UUIDs (`uuid[]=`) and the time
+range from a frontend link, so a config flow can ask for a single pasted URL.
+
+### Compatibility with older middleware versions
+
+Verified against real installations running an older middleware (contexts `channel`,
+`group`, `aggregator`, `entity`, `data`, `capabilities`):
+
+* `prognosis` and `iot` do not exist there - check with `capabilities.supports("prognosis")`.
+* The entity context ignores `uuid[]`; `get_entities(uuids)` therefore requests each
+  entity individually.
+* `get_channels()` only lists **public** channels; private channels need their UUIDs.
+
+### Probe an installation from the command line (read only)
+
+```bash
+python -m volkszaehler_api "http://iot-box.example/volkszaehler.org/htdocs/frontend/?uuid[]=..."
+```
+
 Inside Home Assistant always inject the shared session:
 
 ```python
@@ -78,6 +117,7 @@ client = VolkszaehlerClient(url, session=async_get_clientsession(hass))
 | `edit_entity(uuid, **props)` / `delete_entity(uuid)` | `entity/<uuid>.json?operation=...` |
 | `get_prognosis(uuid, period)` | `GET prognosis/<uuid>.json` |
 | `get_capabilities(section)` / `test_connection()` | `GET capabilities.json` |
+| `VolkszaehlerClient.discover(url)` | probes `capabilities/contexts.json` on candidate paths |
 | `get_iot_entities(secret)` | `GET iot/<secret>.json` |
 
 Time arguments accept a `datetime` (naive = UTC), milliseconds since epoch (`int`), or any
@@ -111,7 +151,9 @@ api.get_last_value.return_value = 42.0
 ```bash
 conda env create -f environment.yml
 conda activate volkszaehler-api
-pytest
+pytest                      # unit tests incl. replayed real responses
+# read-only tests against real installations (';'-separated frontend URLs):
+VZ_LIVE_URL="http://vz.example/frontend/?uuid[]=..." pytest -m live -v
 ruff check . && ruff format --check .
 mypy
 ```

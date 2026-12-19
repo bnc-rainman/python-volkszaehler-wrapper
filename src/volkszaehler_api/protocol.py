@@ -1,4 +1,4 @@
-"""Structural interface of the client (like a Java ``interface``).
+"""Structural type (``typing.Protocol``) describing the client.
 
 Code that *uses* the library - e.g. a Home Assistant ``DataUpdateCoordinator`` -
 should type-hint against :class:`VolkszaehlerApi` instead of the concrete

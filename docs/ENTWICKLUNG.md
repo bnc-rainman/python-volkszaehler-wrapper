@@ -1,123 +1,138 @@
-# Entwicklungsanleitung (Anaconda + PyCharm Community)
-
-Diese Anleitung richtet sich an Entwickler mit Java-/ABAP-OO-Hintergrund, die länger
-kein Python geschrieben haben.
+# Entwicklungsanleitung
 
 ## 1. Umgebung einrichten
 
-In der **Anaconda Prompt** (nicht der normalen Windows-Eingabeaufforderung):
+### Mit Anaconda
 
-```bat
-cd /d G:\PycharmProjects\volkszaehler-api
+```bash
+cd <Projektordner>
 conda env create -f environment.yml
 conda activate volkszaehler-api
 pytest
 ```
 
-`environment.yml` erzeugt eine eigene Umgebung mit Python 3.13 und installiert das Projekt
-im *editable mode* (`pip install -e .[dev]`). Code-Änderungen unter `src/` wirken sofort,
-ohne Neuinstallation. Das ist vergleichbar mit einem Maven-Modul im Workspace statt einem
-installierten JAR.
+### Mit venv
 
-Später, wenn sich `pyproject.toml` ändert:
-
-```bat
-conda activate volkszaehler-api
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
+pytest
 ```
 
-## 2. PyCharm konfigurieren
+Das Projekt wird im *editable mode* installiert (`pip install -e`). Änderungen unter
+`src/` wirken dadurch sofort, ohne dass man neu installieren muss. Nach Änderungen an
+`pyproject.toml` (z. B. neue Abhängigkeiten) `pip install -e ".[dev]"` erneut ausführen.
 
-1. **Interpreter:** *File → Settings → Project → Python Interpreter → Add Interpreter →
-   Add Local Interpreter → Conda Environment → Use existing → `volkszaehler-api`*.
-2. **Quellordner:** Rechtsklick auf `src` → *Mark Directory as → Sources Root*,
-   Rechtsklick auf `tests` → *Mark Directory as → Test Sources Root*.
-3. **Test-Runner:** *Settings → Tools → Python Integrated Tools → Default test runner:
-   pytest*. Danach erscheinen grüne Pfeile neben jedem Test.
-4. **Ruff (optional):** Plugin „Ruff“ aus dem Marketplace installieren. Es formatiert und
-   prüft beim Speichern.
-5. Die von PyCharm angelegte `main.py` wird nicht benötigt und kann gelöscht werden.
+## 2. IDE (PyCharm)
 
-## 3. Tägliche Befehle
+1. **Interpreter:** *Settings → Project → Python Interpreter → Add Interpreter*, dann die
+   Conda-Umgebung `volkszaehler-api` oder `.venv` auswählen.
+2. **Quellordner:** `src` als *Sources Root*, `tests` als *Test Sources Root* markieren.
+3. **Test-Runner:** *Settings → Tools → Python Integrated Tools → Default test runner: pytest*.
+4. **Ruff (optional):** das Plugin „Ruff“ prüft und formatiert beim Speichern.
 
-| Zweck | Befehl | Java-Entsprechung |
-|---|---|---|
-| Tests | `pytest` | `mvn test` |
-| Ein Test | `pytest tests/test_client.py::test_get_data` | einzelne JUnit-Methode |
-| Stil/Lint | `ruff check .` (`--fix` repariert) | Checkstyle / SpotBugs |
-| Formatieren | `ruff format .` | google-java-format |
-| Typprüfung | `mypy` | `javac` (Python prüft Typen sonst nicht!) |
+## 3. Befehle
 
-Die GitHub-Action (`.github/workflows/ci.yml`) führt genau diese Befehle bei jedem Push aus.
+| Zweck | Befehl |
+|---|---|
+| Alle Tests | `pytest` |
+| Einzelner Test | `pytest tests/test_client.py::test_get_data` |
+| Lint | `ruff check .` (`--fix` behebt automatisch) |
+| Formatieren | `ruff format .` |
+| Typprüfung | `mypy` |
+| Alles vor einem Commit | `ruff check . && ruff format . && mypy && pytest` |
+
+Die GitHub-Action (`.github/workflows/ci.yml`) führt Lint, Typprüfung und Tests für
+Python 3.12 und 3.13 bei jedem Push und Pull Request aus.
+
+Optional richtet `pre-commit install` einen Git-Hook ein, der ruff vor jedem Commit ausführt.
 
 ## 4. Projektaufbau
 
 ```
 src/volkszaehler_api/
-├── __init__.py     öffentliche API (was Nutzer importieren)
+├── __init__.py     öffentliche API
 ├── client.py       VolkszaehlerClient – alle HTTP-Aufrufe
-├── models.py       unveränderliche Datenklassen + Parsing
+├── discovery.py    Middleware-URL finden (Unterordner, Frontend-Links)
+├── models.py       unveränderliche Datenklassen und Parsing
 ├── exceptions.py   Fehlerhierarchie
-├── const.py        Enums & Konstanten
-├── protocol.py     Interface (Protocol) für Mocks / Typisierung
-├── testing.py      MockMiddleware – Fake-Server für Tests
-└── py.typed        Marker: "dieses Paket hat Typinformationen"
+├── const.py        Enums und Konstanten
+├── protocol.py     VolkszaehlerApi (typing.Protocol) für Typisierung und Mocks
+├── testing.py      MockMiddleware – lokaler Fake-Server für Tests
+├── __main__.py     Kommandozeilen-Werkzeug (python -m volkszaehler_api)
+└── py.typed        PEP-561-Marker: Paket liefert Typinformationen
 tests/
-├── conftest.py     gemeinsame Fixtures
-├── fixtures/*.json Beispielantworten der Middleware
-├── test_models.py  reine Parsing-Tests
-└── test_client.py  Client gegen Fake-Server
+├── conftest.py              gemeinsame Fixtures
+├── fixtures/*.json          konstruierte Beispielantworten
+├── fixtures/real/*.json     aufgezeichnete, anonymisierte Antworten einer echten Installation
+├── test_models.py           Parsing-Tests ohne HTTP
+├── test_client.py           Client gegen MockMiddleware
+├── test_discovery.py        URL-Erkennung
+├── test_real_responses.py   Abspielen der echten Antworten
+└── live/test_live.py        optionale Tests gegen eine echte Installation
 ```
 
-Das `src/`-Layout sorgt dafür, dass Tests immer das *installierte* Paket importieren und
-nicht zufällig Dateien aus dem Arbeitsverzeichnis.
+Das `src/`-Layout stellt sicher, dass Tests das installierte Paket importieren und nicht
+versehentlich Dateien aus dem Arbeitsverzeichnis.
 
-## 5. Python-Konzepte mit Java/ABAP-Brille
+## 5. Designentscheidungen
 
-| Python | Java / ABAP | Wo im Projekt |
-|---|---|---|
-| `@dataclass(frozen=True, slots=True)` | `record` / unveränderliche Struktur | `models.py` |
-| `@classmethod from_api(cls, data)` | statische Factory-Methode | `ChannelData.from_api` |
-| `typing.Protocol` | `interface` (strukturell: keine `implements`-Angabe nötig) | `protocol.py` |
-| `async def` / `await` | `CompletableFuture`, aber lesbar wie synchroner Code | `client.py` |
-| `async with` | try-with-resources (`AutoCloseable`) | `async with VolkszaehlerClient(...)` |
-| `StrEnum` | `enum` mit String-Wert | `const.py` |
-| `X \| None` | `Optional<X>` / nullable | überall |
-| pytest-Fixture | `@BeforeEach` + Dependency Injection per Parametername | `conftest.py` |
-| `AsyncMock(spec=...)` | Mockito `mock(Foo.class)` | `test_consumer_code_can_use_a_mock` |
-| `MockMiddleware` | WireMock | `testing.py` |
+1. **Asynchron:** Alle Methoden des Clients sind Coroutines (`async def`). Home Assistant
+   arbeitet mit einer asyncio-Event-Loop, blockierende Aufrufe sind dort nicht erlaubt.
+2. **Session-Injektion:** Der Client erzeugt seine `aiohttp.ClientSession` nur, wenn keine
+   übergeben wird. Home Assistant übergibt seine gemeinsame Session
+   (`async_get_clientsession(hass)`).
+3. **Ein einziger Netzwerkpunkt:** Alle Aufrufe laufen über `VolkszaehlerClient._request`.
+4. **Unveränderliche Modelle:** Antworten werden sofort in typisierte
+   `@dataclass(frozen=True, slots=True)`-Objekte umgewandelt. Unbekannte Felder bleiben in
+   `properties` bzw. `raw` erhalten, damit neue Felder der Middleware nicht verloren gehen.
+5. **Fake-Server statt Monkey-Patching:** `MockMiddleware` startet einen echten lokalen
+   HTTP-Server mit vorbereiteten Antworten und zeichnet alle Anfragen auf. Das ist robuster
+   als Bibliotheken, die aiohttp-Interna patchen (aioresponses ist z. B. mit aiohttp 3.14
+   inkompatibel). Mit `mount=` lassen sich Installationen in Unterordnern simulieren.
+6. **Protocol:** Code, der die Bibliothek nutzt, typisiert gegen `VolkszaehlerApi` und kann
+   in Tests beliebige Fakes oder `AsyncMock(spec=VolkszaehlerClient)` einsetzen.
+7. **Kompatibilität:** Ältere Middleware-Versionen kennen `prognosis`/`iot` nicht und
+   ignorieren `uuid[]` im Entity-Kontext. `get_entities(uuids)` fragt deshalb einzeln ab,
+   verfügbare Kontexte lassen sich mit `Capabilities.supports()` prüfen.
 
-**Wichtig zu async:** Jede Methode des Clients ist eine Coroutine und muss mit `await`
-aufgerufen werden. Home Assistant läuft vollständig asynchron in einer Event-Loop, deshalb
-ist die Bibliothek von Anfang an async.
+## 6. Neue Funktion hinzufügen
 
-## 6. Designentscheidungen für Testbarkeit
-
-1. **Session-Injektion:** Der Client erzeugt seine `aiohttp.ClientSession` nur, wenn keine
-   übergeben wird. Home Assistant übergibt seine gemeinsame Session.
-2. **Ein einziger Netzwerkpunkt:** Alle Aufrufe laufen über `VolkszaehlerClient._request`.
-3. **Unveränderliche Modelle:** Antworten werden sofort in typisierte, eingefrorene
-   Dataclasses umgewandelt. Unbekannte Felder landen in `properties`/`raw`, damit nichts
-   verloren geht, wenn die Middleware neue Felder einführt.
-4. **Fake-Server statt Monkey-Patching:** `MockMiddleware` startet einen echten lokalen
-   HTTP-Server. Das ist robuster als Bibliotheken, die aiohttp-Interna patchen (aioresponses
-   ist z. B. mit aiohttp 3.14 inkompatibel).
-5. **Protocol:** Die HA-Integration typisiert gegen `VolkszaehlerApi` und kann in ihren
-   eigenen Tests beliebige Fakes einsetzen.
-
-## 7. Neue Funktion hinzufügen (Ablauf)
-
-1. Beispielantwort der echten Middleware speichern, z. B. im Browser
-   `http://<host>/middleware.php/<context>.json` öffnen → als JSON unter `tests/fixtures/`.
-2. Falls nötig, ein Modell in `models.py` mit `from_api` anlegen und in `test_models.py`
+1. Beispielantwort der Middleware abrufen, z. B. im Browser
+   `<middleware-url>/<context>.json` öffnen, und als JSON unter `tests/fixtures/` ablegen.
+   **Vor dem Einchecken anonymisieren:** Hostnamen, UUIDs, Kanalnamen und Preise durch
+   Beispielwerte ersetzen.
+2. Falls nötig, ein Modell mit `from_api` in `models.py` anlegen und in `test_models.py`
    testen.
 3. Methode in `client.py` ergänzen (über `self._request`).
-4. Test in `test_client.py` mit `server.add(...)` schreiben und prüfen, welche Parameter
-   gesendet wurden (`server.requests[0].params`).
+4. Test in `test_client.py` mit `server.add(...)` schreiben und die gesendeten Parameter
+   prüfen (`server.requests[0].params`).
 5. `ruff check . && ruff format . && mypy && pytest`, dann committen.
 
-## 8. Referenz Middleware-API
+## 7. Gegen eine echte Installation testen (nur lesend)
 
-* Quellcode der Middleware: <https://github.com/volkszaehler/volkszaehler.org> (`lib/Controller`)
-* Wiki: <https://wiki.volkszaehler.org/development/api/reference>
-* Alte Bibliothek: <https://github.com/home-assistant-ecosystem/python-volkszaehler>
+**Kommandozeile:** Die Frontend-URL aus der Adresszeile des Browsers übergeben. Die
+Middleware wird automatisch gefunden, auch in Unterordnern:
+
+```bash
+python -m volkszaehler_api "http://<host>/frontend/?uuid[]=<uuid1>&uuid[]=<uuid2>"
+python -m volkszaehler_api "http://<host>/volkszaehler.org/htdocs/frontend/?uuid[]=<uuid1>"
+```
+
+**Live-Testsuite:** `tests/live/test_live.py` wird übersprungen, solange die
+Umgebungsvariable `VZ_LIVE_URL` nicht gesetzt ist. Mehrere URLs mit `;` trennen:
+
+```bash
+export VZ_LIVE_URL="http://<host>/frontend/?uuid[]=<uuid1>"   # Windows: set VZ_LIVE_URL=...
+pytest -m live -v
+```
+
+In PyCharm lässt sich `VZ_LIVE_URL` in der pytest-Run-Konfiguration unter
+*Environment variables* setzen. So bleibt sie außerhalb des Repositorys.
+
+## 8. Referenzen
+
+* Middleware-Quellcode: <https://github.com/volkszaehler/volkszaehler.org> (`lib/Controller`)
+* API-Referenz: <https://wiki.volkszaehler.org/development/api/reference>
+* Vorgängerbibliothek: <https://github.com/home-assistant-ecosystem/python-volkszaehler>
