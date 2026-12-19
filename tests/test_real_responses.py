@@ -17,10 +17,10 @@ from .conftest import read_fixture
 
 IOT_PATH = "/volkszaehler.org/htdocs/middleware.php"
 ENTITY_FILES = {
-    "11111111-1111-4111-8111-000000000001": "entity_heizung.json",
-    "11111111-1111-4111-8111-000000000002": "entity_haushalt.json",
-    "11111111-1111-4111-8111-000000000003": "entity_werkstatt.json",
-    "11111111-1111-4111-8111-000000000004": "entity_wohnung.json",
+    "11111111-1111-4111-8111-000000000001": "entity_heating.json",
+    "11111111-1111-4111-8111-000000000002": "entity_household.json",
+    "11111111-1111-4111-8111-000000000003": "entity_workshop.json",
+    "11111111-1111-4111-8111-000000000004": "entity_apartment.json",
 }
 UUIDS = list(ENTITY_FILES)
 
@@ -68,10 +68,10 @@ async def test_full_setup_flow_like_home_assistant(iot_box: MockMiddleware) -> N
         # 4. entities are read one by one -> works despite old version
         entities = await vz.get_entities(link.uuids)
         assert [e.title for e in entities] == [
-            "S0_Heizung",
-            "S0_Haushalt",
-            "S0_Werkstatt",
-            "V_Wohnung",
+            "S0_Heating",
+            "S0_Household",
+            "S0_Workshop",
+            "V_Apartment",
         ]
 
         # 5. one request for all live values
@@ -81,28 +81,28 @@ async def test_full_setup_flow_like_home_assistant(iot_box: MockMiddleware) -> N
 
 async def test_entity_attributes(iot_box: MockMiddleware) -> None:
     async with VolkszaehlerClient(iot_box.url) as vz:
-        heizung = await vz.get_entity(UUIDS[0])
-    assert heizung.type == "power"
-    assert heizung.description == "Heizung"
-    assert heizung.color == "#f9b400"
-    assert heizung.resolution == 2000
-    assert heizung.cost == pytest.approx(0.0003)
-    assert heizung.active
-    assert not heizung.public
-    assert heizung.properties["style"] == "lines"
+        heating = await vz.get_entity(UUIDS[0])
+    assert heating.type == "power"
+    assert heating.description == "Heating"
+    assert heating.color == "#f9b400"
+    assert heating.resolution == 2000
+    assert heating.cost == pytest.approx(0.0003)
+    assert heating.active
+    assert not heating.public
+    assert heating.properties["style"] == "lines"
 
 
 async def test_live_values(iot_box: MockMiddleware) -> None:
     async with VolkszaehlerClient(iot_box.url) as vz:
         readings = await vz.get_data_multiple(UUIDS, start="-10 min", end="now")
-    werkstatt = readings["11111111-1111-4111-8111-000000000003"]
-    assert werkstatt.last_value == 1680
-    assert werkstatt.maximum is not None and werkstatt.maximum.value == 4320
-    assert werkstatt.average == pytest.approx(2869.091)
-    assert werkstatt.consumption == 526  # Wh within the interval
-    assert werkstatt.rows == 23
-    assert len(werkstatt.tuples) == 22  # first row only marks the interval start
-    assert werkstatt.last_timestamp is not None
+    workshop = readings["11111111-1111-4111-8111-000000000003"]
+    assert workshop.last_value == 1680
+    assert workshop.maximum is not None and workshop.maximum.value == 4320
+    assert workshop.average == pytest.approx(2869.091)
+    assert workshop.consumption == 526  # Wh within the interval
+    assert workshop.rows == 23
+    assert len(workshop.tuples) == 22  # first row only marks the interval start
+    assert workshop.last_timestamp is not None
 
 
 def test_day_values_with_aggregated_tuples() -> None:
@@ -110,9 +110,9 @@ def test_day_values_with_aggregated_tuples() -> None:
 
     raw = read_fixture("real/data_day_tuples6.json")["data"]
     day = {d.uuid: d for d in (ChannelData.from_api(x) for x in raw)}
-    heizung = day["11111111-1111-4111-8111-000000000001"]
-    assert heizung.consumption == 3710
-    assert all(t.count == 351 for t in heizung.tuples)
+    heating = day["11111111-1111-4111-8111-000000000001"]
+    assert heating.consumption == 3710
+    assert all(t.count == 351 for t in heating.tuples)
 
 
 def test_definitions_give_units() -> None:

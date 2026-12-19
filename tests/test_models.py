@@ -74,7 +74,7 @@ def test_models_are_immutable(load_fixture: Callable[[str], Any]) -> None:
 
 def test_entity_channel(load_fixture: Callable[[str], Any]) -> None:
     entity = Entity.from_api(load_fixture("entity_channel.json")["entity"])
-    assert entity.title == "Hausanschluss"
+    assert entity.title == "Grid connection"
     assert entity.type == "power"
     assert entity.public is True
     assert entity.resolution == 1000.0
@@ -85,7 +85,7 @@ def test_entity_channel(load_fixture: Callable[[str], Any]) -> None:
 def test_entity_group(load_fixture: Callable[[str], Any]) -> None:
     entity = Entity.from_api(load_fixture("entity_group.json")["entity"])
     assert entity.is_group
-    assert [c.title for c in entity.children] == ["Küche", "Keller"]
+    assert [c.title for c in entity.children] == ["Kitchen", "Basement"]
     assert entity.children[1].resolution == 75.0
 
 

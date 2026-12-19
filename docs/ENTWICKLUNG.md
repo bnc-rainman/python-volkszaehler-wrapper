@@ -1,5 +1,7 @@
 # Entwicklungsanleitung
 
+> Deutsche Fassung von [DEVELOPMENT.md](DEVELOPMENT.md). Bei Abweichungen gilt die englische Version.
+
 ## 1. Umgebung einrichten
 
 ### Mit Anaconda

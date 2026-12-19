@@ -4,7 +4,7 @@ Modern, fully typed **asyncio** client for the [volkszaehler.org](https://volksz
 middleware API, designed as the communication library for a future Home Assistant
 integration.
 
-> Deutsche Einrichtungs- und Entwicklungsanleitung: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md)
+> Development guide: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) · German version: [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md)
 
 ## Why a new library?
 

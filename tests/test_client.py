@@ -161,7 +161,7 @@ async def test_delete_data(client: VolkszaehlerClient, server: MockMiddleware) -
 # ------------------------------------------------------------------ entities
 async def test_get_entity(client: VolkszaehlerClient, server: MockMiddleware) -> None:
     server.add("GET", f"/entity/{UUID}.json", payload=read_fixture("entity_channel.json"))
-    assert (await client.get_entity(UUID)).title == "Hausanschluss"
+    assert (await client.get_entity(UUID)).title == "Grid connection"
 
 
 async def test_get_entity_without_entity_block(
@@ -221,9 +221,9 @@ async def test_create_group(client: VolkszaehlerClient, server: MockMiddleware) 
     server.add(
         "POST",
         "/group.json",
-        payload={**OK, "entity": {"uuid": "g", "type": "group", "title": "Haus"}},
+        payload={**OK, "entity": {"uuid": "g", "type": "group", "title": "House"}},
     )
-    assert (await client.create_group("Haus")).title == "Haus"
+    assert (await client.create_group("House")).title == "House"
 
 
 async def test_group_membership(client: VolkszaehlerClient, server: MockMiddleware) -> None:
@@ -240,14 +240,14 @@ async def test_group_membership(client: VolkszaehlerClient, server: MockMiddlewa
 async def test_edit_and_delete_entity(client: VolkszaehlerClient, server: MockMiddleware) -> None:
     path = f"/entity/{UUID}.json"
     server.add(
-        "POST", path, payload={**OK, "entity": {"uuid": UUID, "type": "power", "title": "Neu"}}
+        "POST", path, payload={**OK, "entity": {"uuid": UUID, "type": "power", "title": "New"}}
     )
     server.add("POST", path, payload=OK)
 
-    assert (await client.edit_entity(UUID, title="Neu")).title == "Neu"
+    assert (await client.edit_entity(UUID, title="New")).title == "New"
     await client.delete_entity(UUID)
 
-    assert server.requests[0].params == [("operation", "edit"), ("title", "Neu")]
+    assert server.requests[0].params == [("operation", "edit"), ("title", "New")]
     assert server.requests[1].params == [("operation", "delete")]
 
 
