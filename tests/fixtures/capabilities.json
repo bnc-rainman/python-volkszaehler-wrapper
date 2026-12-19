@@ -1,0 +1,1 @@
+{"version":"0.3","capabilities":{"configuration":{"precision":3,"database":"pdo_mysql","debug":0,"devmode":false},"formats":["csv","json","txt","atom"],"contexts":["channel","group","aggregator","entity","data","query","prognosis","capabilities","iot"]}}

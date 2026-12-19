@@ -1,0 +1,11 @@
+# Anaconda environment for development.
+#   conda env create -f environment.yml
+#   conda activate volkszaehler-api
+name: volkszaehler-api
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - pip
+  - pip:
+      - -e .[dev]

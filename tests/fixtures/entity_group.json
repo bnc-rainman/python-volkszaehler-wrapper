@@ -1,0 +1,1 @@
+{"version":"0.3","entity":{"uuid":"99999999-0000-0000-0000-000000000000","type":"group","title":"Haus","public":true,"children":[{"uuid":"aaaaaaaa-0000-0000-0000-000000000001","type":"power","title":"Küche"},{"uuid":"aaaaaaaa-0000-0000-0000-000000000002","type":"electric meter","title":"Keller","resolution":75}]}}
